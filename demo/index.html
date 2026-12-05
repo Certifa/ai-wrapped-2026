@@ -46,6 +46,9 @@
   .card.on > * { animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; }
   .card.on > *:nth-child(2) { animation-delay: .2s } .card.on > *:nth-child(3) { animation-delay: .45s }
   .card.on > *:nth-child(4) { animation-delay: .7s } .card.on > *:nth-child(5) { animation-delay: .95s } .card.on > *:nth-child(6) { animation-delay: 1.2s }
+  .card > .burst { position: absolute; left: 50%; width: 20px; height: 20px; translate: -50% -50%; border-radius: 50%; border: 4px solid currentColor;
+    opacity: 1; transform: none; pointer-events: none; animation: burst .7s cubic-bezier(.1,.8,.3,1) forwards; animation-delay: 0s !important; }
+  @keyframes burst { to { width: 520px; height: 520px; border-width: 1px; opacity: 0; } }
   @keyframes rise { to { opacity: 1; transform: none; } }
 
   .k { font: 800 13px var(--body); letter-spacing: .02em; margin-bottom: 10px; }
@@ -367,6 +370,11 @@ function playTrack(name) {
 }
 const sfx = {
   whoosh() { if (ac && !muted) hit(ac.currentTime, 300, 5000, TRACKS ? .1 : .2, .35, master); },
+  tick(q) { if (ac && !muted) voice('square', hz(60 + q), ac.currentTime, .002, .025, .04, 2500, master); },
+  pop(n) { if (!ac || muted) return; const t = ac.currentTime;
+    const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(45, t + .25);
+    o.connect(g).connect(master); env(g, t, .003, .6, .3); o.start(t); o.stop(t + .4);
+    hit(t, 7000, 1200, .22, .25, master); this.blip(n); },
   blip(n) { if (ac && !muted) voice('square', hz(72 + n * 3), ac.currentTime, .005, TRACKS ? .04 : .08, .18, 3000, master); },
 };
 
@@ -381,22 +389,44 @@ function drawChart(c) {
   c.innerHTML = data.map(([l, v, hot]) => `<div class="${hot ? 'hot' : ''}" data-h="${v / max * 100}" title="${(+v).toLocaleString('en-US')}"><label>${esc(l)}</label></div>`).join('');
   requestAnimationFrame(() => requestAnimationFrame(() => c.querySelectorAll('div').forEach(d => d.style.height = d.dataset.h + '%')));
 }
+let tallyRun = 0;
+// count from -> to, accelerating, ticking as it climbs; then done() fires the pop
+function climb(n, from, to, ms, run, done) {
+  if (reduced || !(to > from)) return done();
+  const t0 = performance.now(); let last = -1;
+  n.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1.06)' }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
+  const f = t => { if (run !== tallyRun) return;
+    const k = Math.min(1, (t - t0) / ms), e = k * k, q = Math.floor(e * 14);
+    n.textContent = Math.round(from + (to - from) * e).toLocaleString('en-US');
+    if (q > last) { last = q; sfx.tick(q); }
+    k < 1 ? requestAnimationFrame(f) : done(); };
+  requestAnimationFrame(f);
+}
+function pop(card, n, c, j) {
+  n.getAnimations().forEach(a => a instanceof CSSAnimation || a.cancel());
+  n.animate([{ transform: 'scale(1.06)', filter: 'brightness(2.2)' }, { transform: 'scale(1.4) rotate(-3deg)', offset: .3 }, { transform: 'scale(.94)', offset: .65 }, { transform: 'scale(1)', filter: 'none' }],
+    { duration: 520, easing: 'cubic-bezier(.2,1.2,.4,1)' });
+  const r = document.createElement('i'); r.className = 'burst ' + c; r.style.top = n.offsetTop + n.offsetHeight / 2 + 'px';
+  card.append(r); setTimeout(() => r.remove(), 800);
+  sfx.pop(j);
+}
 function escalate(card) {
   const steps = JSON.parse(card.dataset.steps), [k, n, s] = card.children;
   const k0 = k.textContent, n0 = n.textContent;
   k.className = 'k lime'; n.className = 'h lime'; s.className = 'sub lime'; k.textContent = k0; n.textContent = n0; s.textContent = '';
+  const run = tallyRun; let prev = 0;
   steps.forEach(({ label, value, sub, color: c }, j) => subTimers.push(setTimeout(() => {
-    k.textContent = label; n.textContent = fmt(value); s.textContent = sub;
+    const to = +String(value).replace(/,/g, ''), from = prev; prev = to || prev;
+    k.textContent = label; s.textContent = sub;
     k.className = 'k ' + col(c); n.className = 'num ' + col(c); s.className = 'sub ' + col(c);
-    sfx.blip(j);
-    n.animate([{ transform: 'scale(.85)', opacity: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 350, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+    climb(n, from, to, 1000, run, () => { n.innerHTML = fmt(value); pop(card, n, col(c), j); });
   }, 1600 + j * 1700)));
 }
 function show(n) {
   i = Math.max(0, Math.min(cards.length - 1, n));
   const card = cards[i];
   const dur = +(card.dataset.dur || (card.dataset.steps ? 2600 + JSON.parse(card.dataset.steps).length * 1700 : DUR));
-  subTimers.forEach(clearTimeout); subTimers = []; clearTimeout(timer);
+  subTimers.forEach(clearTimeout); subTimers = []; tallyRun++; clearTimeout(timer);
   cards.forEach((c, k) => c.classList.toggle('on', k === i));
   story.style.setProperty('--dur', dur / 1000 + 's');
   [...bars.children].forEach((b, k) => { b.className = k < i ? 'done' : ''; });
