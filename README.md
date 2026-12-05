@@ -4,7 +4,8 @@ A Wrapped-style year in review of your time with Claude, built by Claude from **
 
 It runs as a Claude Code skill. Python scripts count your Claude Code transcripts (and optionally your claude.ai export), and Claude reads those counts to write the story. Every number on the page is counted, never guessed.
 
-> **Demo:** [`demo/index.html`](demo/index.html) uses made-up data for a fictional user, "Sam". Download it and open it in a browser. Tap or press → to advance, ← to go back, and 🔊 toggles sound.
+> ### ▶ [Watch the live demo](https://certifa.net/claude-wrapped-2026/demo/)
+> It uses made-up data for a fictional user, "Sam". Tap or press → to advance, ← to go back, and 🔊 toggles sound.
 
 ## What you get
 
