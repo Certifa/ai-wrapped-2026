@@ -11,7 +11,7 @@ Usage:
   python build.py wrapped.json [--out wrapped-2026.html] [--music song.mp3]
   python build.py --selftest
 """
-import argparse, base64, json, os, sys, tempfile
+import argparse, base64, html, json, os, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.path.join(HERE, '..', 'template.html')
@@ -89,7 +89,23 @@ def render(data, template):
     if MARKER not in template:
         raise ValueError('template marker not found')
     blob = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')   # can't close the <script> early
-    return template.replace(MARKER, blob, 1)
+    return template.replace(MARKER, blob, 1).replace('<title>AI Wrapped</title>', head_tags(data.get('meta', {})), 1)
+
+
+def head_tags(meta):
+    """<title> plus the link-preview tags chat apps read (they don't run JS). meta.share: {url, image, description}."""
+    a = lambda v: html.escape(str(v), quote=True)
+    title, share = meta.get('title', 'AI Wrapped'), meta.get('share') or {}
+    tags = [f'<title>{a(title)}</title>', f'<meta property="og:title" content="{a(title)}">', '<meta property="og:type" content="website">']
+    if share.get('description'):
+        d = a(share['description'])
+        tags += [f'<meta name="description" content="{d}">', f'<meta property="og:description" content="{d}">']
+    if share.get('url'):
+        tags.append(f'<meta property="og:url" content="{a(share["url"])}">')
+    if share.get('image'):
+        tags += [f'<meta property="og:image" content="{a(share["image"])}">', '<meta property="og:image:width" content="1200">',
+                 '<meta property="og:image:height" content="630">', '<meta name="twitter:card" content="summary_large_image">']
+    return '\n'.join(tags)
 
 
 def selftest():
@@ -100,6 +116,8 @@ def selftest():
     assert any('color' in e for e in validate({'cards': [{'type': 'intro', 'kicker': 'a', 'color': 'red'}]}))
     out = render({'cards': [{'type': 'intro', 'kicker': '</script><b>'}]}, 'const D = ' + MARKER + ';')
     assert '</script>' not in out and '<\\/script>' in out
+    page = render({'meta': {'title': 'A "q"', 'share': {'image': 'https://x/og.png'}}, 'cards': []}, '<title>AI Wrapped</title>' + MARKER)
+    assert '<title>A &quot;q&quot;</title>' in page and 'og:image" content="https://x/og.png"' in page and 'twitter:card' in page
     with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, 'song.mp3'), 'wb') as fh:
             fh.write(b'ID3fake')

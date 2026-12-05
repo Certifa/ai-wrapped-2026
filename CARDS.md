@@ -2,7 +2,9 @@
 
 `wrapped.json` is `{ "meta": {...}, "cards": [ ... ] }`. Cards play in order.
 
-**meta:** `year` (number), `mark` (the pill at the top, e.g. "Sam × Claude", "Sam × ChatGPT" or "Sam × AI"), `title` (the browser tab), and optionally `tracks`.
+**meta:** `year` (number), `mark` (the pill at the top, e.g. "Sam × Claude", "Sam × ChatGPT" or "Sam × AI"), `title` (the browser tab), and optionally `tracks` and `share`.
+
+**Link preview (optional, only for a page you host):** `"share": { "url": "...", "image": "https://.../og.png", "description": "..." }` makes build.py write the Open Graph tags that chat apps read, so a shared link shows a 1200×630 banner instead of a blank card. The image URL must be absolute.
 
 **Music sections (optional).** Without `tracks`, a synthesized house beat plays. With them, real songs play and crossfade as the story moves:
 

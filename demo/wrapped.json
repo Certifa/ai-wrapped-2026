@@ -1,5 +1,7 @@
 {
-  "meta": { "year": 2026, "mark": "Sam × Claude", "title": "Sam × Claude — 2026 Wrapped (demo)" },
+  "meta": { "year": 2026, "mark": "Sam × Claude", "title": "Sam × Claude — 2026 Wrapped (demo)",
+    "share": { "url": "https://certifa.net/ai-wrapped-2026/demo/", "image": "https://certifa.net/ai-wrapped-2026/demo/og.png",
+               "description": "Your year with Claude, ChatGPT & Gemini as a Wrapped story, built from your real usage. Tap through the demo." } },
   "cards": [
     { "type": "intro", "kicker": "Sam × Claude", "color": "lav", "pal": 0,
       "text": "From \"how do I center a div\" in January to shipping a game in November.",
