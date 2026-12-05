@@ -88,6 +88,6 @@ Using real hits from your own library is fine for a page **only you** open. Don'
 
 ## Credits
 
-Inspired by Spotify Wrapped's 2026 look, and by [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped). An unofficial fan project, not affiliated with Anthropic, OpenAI, Google or Spotify.
+Inspired by Spotify Wrapped's 2026 look. An unofficial fan project, not affiliated with Anthropic, OpenAI, Google or Spotify.
 
 MIT licensed.
