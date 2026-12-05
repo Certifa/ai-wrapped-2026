@@ -70,6 +70,6 @@
     { "type": "summary", "pal": 1, "cover": "SAM\n× CLAUDE\n2026",
       "lists": [["Top Projects",["pixel-garden","portfolio-site","bakery shop","dotfiles","thesis"]],["Top Tools",["React","TypeScript","Godot","Docker","Tailwind"]]],
       "stats": [["Prompts",15607],["Top Genre","Game Dev"]],
-      "foot": "Demo with made-up data. Make your own: github.com/Certifa/claude-wrapped-2026" }
+      "foot": "Demo with made-up data. Make your own: github.com/Certifa/ai-wrapped-2026" }
   ]
 }

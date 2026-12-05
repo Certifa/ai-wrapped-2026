@@ -4,7 +4,7 @@ A Wrapped-style year in review of your time with **Claude, ChatGPT and Gemini**,
 
 A Python script counts your history, and your AI agent reads the counts to write the story. Every number on the page is counted, never guessed.
 
-> ### ▶ [Watch the live demo](https://certifa.net/claude-wrapped-2026/demo/)
+> ### ▶ [Watch the live demo](https://certifa.net/ai-wrapped-2026/demo/)
 > It uses made-up data for a fictional user, "Sam". Tap or press → to advance, ← to go back, and 🔊 toggles sound.
 
 ## What you get
@@ -33,13 +33,13 @@ The instructions live in [`AGENTS.md`](AGENTS.md) and work in any agent that can
 
 **Claude Code** (as a skill). Paste this:
 ```
-Install the skill from https://github.com/Certifa/claude-wrapped-2026 into ~/.claude/skills/claude-wrapped-2026
+Install the skill from https://github.com/Certifa/ai-wrapped-2026 into ~/.claude/skills/ai-wrapped-2026
 ```
-then run `/claude-wrapped-2026` or ask for "my Wrapped".
+then run `/ai-wrapped-2026` or ask for "my Wrapped".
 
 **Codex CLI, Gemini CLI, Cursor, Copilot, Aider, …**
 ```bash
-git clone https://github.com/Certifa/claude-wrapped-2026 ai-wrapped && cd ai-wrapped
+git clone https://github.com/Certifa/ai-wrapped-2026 ai-wrapped && cd ai-wrapped
 ```
 Open your agent in that folder and say: **"Follow AGENTS.md and make my 2026 Wrapped. My exports are in Downloads."**
 
