@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Count a year of Claude usage into stats.json. Read-only, offline, standard library only.
+"""Count a year of AI-assistant usage into stats.json. Read-only, offline, standard library only.
 
-Sources:
-  * Claude Code transcripts: ~/.claude/projects/*/*.jsonl (or $CLAUDE_CONFIG_DIR/projects)
-  * optional claude.ai export: the conversations zip, or a folder / conversations.json from it
+Sources (any mix, all optional):
+  * Claude Code transcripts: ~/.claude/projects/*/*.jsonl (or $CLAUDE_CONFIG_DIR/projects), read automatically
+  * claude.ai export   (Settings > Privacy > Export data)            --export conversations-000.zip
+  * ChatGPT export     (Settings > Data controls > Export data)      --export chatgpt-export.zip
+  * Gemini             (Google Takeout > My Activity > Gemini Apps, format JSON)  --export takeout.zip
+  An export can be the zip, the unzipped folder, or the JSON file inside. The format is detected.
 
 Usage:
-  python stats.py [--year 2026] [--export PATH] [--out stats.json]
+  python stats.py [--year 2026] [--export PATH ...] [--no-claude-code] [--out stats.json]
   python stats.py --selftest
 """
 import argparse, collections as C, datetime as D, glob, json, os, re, sys, zipfile
@@ -45,7 +48,8 @@ class Acc:
     def __init__(self, year):
         self.year = str(year)
         self.t = C.Counter()
-        self.months = C.defaultdict(C.Counter)          # 'YYYY-MM' -> {'code': n, 'web': n}
+        self.by_source = C.Counter()                     # 'ChatGPT' -> prompts
+        self.months = C.defaultdict(C.Counter)          # 'YYYY-MM' -> {source: n}
         self.hours, self.days, self.topics, self.shorts = C.Counter(), C.Counter(), C.Counter(), C.Counter()
         self.month_topics = C.defaultdict(C.Counter)
         self.month_threads = C.defaultdict(C.Counter)   # 'YYYY-MM' -> {thread label: prompts}
@@ -59,7 +63,7 @@ class Acc:
         pasted = own != text.strip() or len(own) > PASTE_LEN
         m = when.strftime('%Y-%m')
         self.t['prompts'] += 1
-        self.t['prompts_' + source] += 1
+        self.by_source[source] += 1
         self.months[m][source] += 1
         self.hours[when.hour] += 1
         self.days[when.strftime('%A')] += 1
@@ -111,6 +115,9 @@ def project_label(dirname, home_enc=None):
     return label or '(home)'
 
 
+CODE = 'Claude Code'
+
+
 def scan_code(acc, root):
     tools, cmds, models, projects = C.Counter(), C.Counter(), C.Counter(), C.Counter()
     sessions = 0
@@ -146,48 +153,96 @@ def scan_code(acc, root):
             txt = text_of(content).strip()
             if not txt or NOISE.match(txt):
                 continue
-            if acc.prompt(txt, when, 'code', proj):
+            if acc.prompt(txt, when, CODE, proj):
                 n += 1
                 start = start or when
                 projects[proj] += 1
         if n:
             sessions += 1
-            acc.threads.append((n, proj, start.date().isoformat(), 'code'))
+            acc.threads.append((n, proj, start.date().isoformat(), CODE))
     return dict(sessions=sessions, projects=projects.most_common(12), claude_tools=tools.most_common(12),
                 shell_commands=cmds.most_common(12), models=models.most_common(6))
 
 
 def load_export(path):
+    """Return the parsed JSON of an export: claude.ai/ChatGPT conversations.json or Gemini's MyActivity.json."""
+    def pick(names):
+        conv = [n for n in names if n.replace(os.sep, '/').endswith('conversations.json')]
+        gem = [n for n in names if 'gemini' in n.lower() and n.lower().endswith('.json')]
+        if conv or gem:
+            return (conv or gem)[0]
+        if any('gemini' in n.lower() and n.lower().endswith('.html') for n in names):
+            sys.exit(f'{path}: Gemini activity is in HTML. Redo the Takeout with "Multiple formats" > My Activity: JSON.')
+        sys.exit(f'{path}: found no conversations.json or Gemini MyActivity.json. Is this the right export?')
     if os.path.isdir(path):
-        path = os.path.join(path, 'conversations.json')
+        names = [os.path.join(r, f) for r, _, fs in os.walk(path) for f in fs]
+        path = pick(names)
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as z:
-            name = next(n for n in z.namelist() if n.endswith('conversations.json'))
-            return json.loads(z.read(name))
+            return json.loads(z.read(pick(z.namelist())))
     with open(path, encoding='utf-8') as fh:
         return json.load(fh)
 
 
-def scan_web(acc, path):
-    chats = 0
-    for c in load_export(path):
-        title = (c.get('name') or '(untitled)').strip()
+def to_dt(ts):
+    """ISO strings (claude.ai) or epoch seconds (ChatGPT) -> local datetime."""
+    return D.datetime.fromtimestamp(ts).astimezone() if isinstance(ts, (int, float)) else local_dt(ts)
+
+
+def export_conversations(data):
+    """Yield (app, title, [(text, timestamp)]) for each conversation, whatever the export format."""
+    for c in data:
+        if 'chat_messages' in c:                                   # claude.ai
+            yield 'claude.ai', c.get('name'), [((m.get('text') or '').strip() or text_of(m.get('content')), m.get('created_at'))
+                                               for m in c['chat_messages'] if m.get('sender') == 'human']
+        elif 'mapping' in c:                                       # ChatGPT: a tree of message nodes
+            msgs = []
+            for node in (c.get('mapping') or {}).values():
+                m = node.get('message') or {}
+                content = m.get('content') or {}
+                if (m.get('author') or {}).get('role') != 'user' or content.get('content_type') != 'text':
+                    continue                                       # skips system, tools and custom-instruction nodes
+                txt = '\n'.join(p for p in content.get('parts') or [] if isinstance(p, str)).strip()
+                ts = m.get('create_time') or c.get('create_time')
+                if txt and ts:
+                    msgs.append((txt, ts))
+            msgs.sort(key=lambda x: x[1])
+            yield 'ChatGPT', c.get('title'), msgs
+    # Gemini (Takeout My Activity): a flat list of prompts, no conversations. Group them per day.
+    gem = [c for c in data if isinstance(c, dict) and 'chat_messages' not in c and 'mapping' not in c
+           and any('gemini' in str(x).lower() or 'bard' in str(x).lower() for x in [c.get('header')] + (c.get('products') or []))]
+    prompted = [c for c in gem if str(c.get('title', '')).startswith('Prompted ')]
+    days = C.defaultdict(list)
+    for c in prompted or gem:                       # non-English Takeouts have no "Prompted " prefix: keep everything
+        txt = str(c.get('title', ''))
+        txt = txt[len('Prompted '):] if txt.startswith('Prompted ') else txt
+        if c.get('time') and txt.strip():
+            days[c['time'][:10]].append((txt.strip(), c['time']))
+    for day in sorted(days):
+        yield 'Gemini', f'Gemini, {day}', sorted(days[day], key=lambda x: x[1])
+
+
+def scan_export(acc, path):
+    chats = C.Counter()
+    for app, title, msgs in export_conversations(load_export(path)):
+        title = (title or '(untitled)').strip()
         n, start = 0, None
-        for m in c.get('chat_messages', []):
-            if m.get('sender') != 'human':
+        for txt, ts in msgs:
+            if not txt or not ts:
                 continue
-            txt = (m.get('text') or '').strip() or text_of(m.get('content'))
-            when = local_dt(m['created_at'])
-            if acc.prompt(txt, when, 'web', title):
+            when = to_dt(ts)
+            if acc.prompt(txt, when, app, title):
                 n += 1
                 start = start or when
         if n:
-            chats += 1
-            acc.threads.append((n, title, start.date().isoformat(), 'web'))
-    return dict(chats=chats)
+            chats[app] += 1
+            acc.threads.append((n, title, start.date().isoformat(), app))
+    if not chats and not acc.t['prompts']:
+        print(f'note: {path} had no conversations in {acc.year}', file=sys.stderr)
+    return dict(chats)
 
 
-def build(acc, code, web):
+def build(acc, code, exports):
     months = {m: dict(acc.months[m], total=sum(acc.months[m].values())) for m in sorted(acc.months)}
     digest = {m: dict(prompts=months[m]['total'],
                       top_threads=acc.month_threads[m].most_common(6),
@@ -195,8 +250,9 @@ def build(acc, code, web):
     acc.threads.sort(reverse=True)
     return dict(
         year=int(acc.year),
-        sources=dict(code=code, web=web),
+        sources=dict(claude_code=code, exports=exports),
         totals=dict(acc.t, conversations=len(acc.threads)),
+        by_source=dict(acc.by_source.most_common()),
         months=months, month_digest=digest,
         hours=[acc.hours[h] for h in range(24)],
         days=acc.days.most_common(),
@@ -219,6 +275,23 @@ def selftest():
     assert s['totals']['prompts'] == 3 and s['totals']['thanks'] == 1 and s['totals']['pastes'] == 1, s['totals']
     assert s['totals']['questions'] == 2 and dict(s['topics'])['docker'] == 1
     assert s['months']['2026-03'] == {'web': 2, 'total': 2} and s['hours'][20] == 1
+    assert s['by_source'] == {'web': 2, 'code': 1}
+    # ChatGPT export: tree of nodes; only visible user text counts
+    t0 = D.datetime(2026, 6, 1, 12, tzinfo=tz).timestamp()
+    gpt = [{'title': 'Trip plan', 'create_time': t0, 'mapping': {
+        'a': {'message': {'author': {'role': 'system'}, 'content': {'content_type': 'text', 'parts': ['sys']}, 'create_time': t0}},
+        'b': {'message': {'author': {'role': 'user'}, 'content': {'content_type': 'user_editable_context', 'parts': []}, 'create_time': t0}},
+        'c': {'message': {'author': {'role': 'user'}, 'content': {'content_type': 'text', 'parts': ['plan my trip please', {'img': 1}]}, 'create_time': t0 + 60}},
+        'd': {'message': {'author': {'role': 'assistant'}, 'content': {'content_type': 'text', 'parts': ['ok']}, 'create_time': t0 + 61}},
+        'e': {'message': None}}}]
+    claude = [{'name': 'Hi', 'chat_messages': [{'sender': 'human', 'text': 'hello', 'created_at': '2026-06-02T10:00:00Z'},
+                                               {'sender': 'assistant', 'text': 'hey', 'created_at': '2026-06-02T10:00:01Z'}]}]
+    gem = [{'header': 'Gemini Apps', 'title': 'Prompted write a haiku', 'time': '2026-07-01T09:00:00.000Z', 'products': ['Gemini Apps']},
+           {'header': 'Gemini Apps', 'title': 'Used an extension', 'time': '2026-07-01T09:05:00.000Z', 'products': ['Gemini Apps']},
+           {'header': 'Search', 'title': 'Searched for cats', 'time': '2026-07-01T09:06:00.000Z'}]
+    assert list(export_conversations(gem)) == [('Gemini', 'Gemini, 2026-07-01', [('write a haiku', '2026-07-01T09:00:00.000Z')])]
+    got = list(export_conversations(gpt + claude))
+    assert got == [('ChatGPT', 'Trip plan', [('plan my trip please', t0 + 60)]), ('claude.ai', 'Hi', [('hello', '2026-06-02T10:00:00Z')])], got
     assert dict(s['catchphrases'])['done'] == 1
     assert project_label('C--Users-me-Desktop-code-my-app', 'C--Users-me') == 'my-app'
     assert project_label('C--Users-me', 'C--Users-me') == '(home)'
@@ -229,7 +302,8 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--year', type=int, default=D.date.today().year)
-    ap.add_argument('--export', help='claude.ai export: conversations zip, folder, or conversations.json')
+    ap.add_argument('--export', action='append', default=[], help='claude.ai, ChatGPT or Gemini Takeout export (zip, folder or JSON file); repeatable')
+    ap.add_argument('--no-claude-code', action='store_true', help="don't read ~/.claude transcripts")
     ap.add_argument('--out', default='stats.json')
     ap.add_argument('--selftest', action='store_true')
     a = ap.parse_args()
@@ -237,16 +311,17 @@ def main():
         return selftest()
     acc = Acc(a.year)
     root = os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'), 'projects')
-    code = scan_code(acc, root) if os.path.isdir(root) else None
-    web = scan_web(acc, a.export) if a.export else None
+    code = scan_code(acc, root) if os.path.isdir(root) and not a.no_claude_code else None
+    exports = {os.path.basename(p): scan_export(acc, p) for p in a.export}
     if not acc.t['prompts']:
-        sys.exit(f'No prompts found for {a.year}. Looked in {root}' + (f' and {a.export}' if a.export else ''))
-    stats = build(acc, code, web)
+        where = ([] if a.no_claude_code else [root]) + a.export
+        sys.exit(f'No prompts found for {a.year}. Looked in: ' + (', '.join(where) or 'nothing (give --export)'))
+    stats = build(acc, code, exports)
     with open(a.out, 'w', encoding='utf-8') as fh:
         json.dump(stats, fh, indent=1, ensure_ascii=False)
     t = stats['totals']
-    print(f"{t['prompts']:,} prompts in {t['conversations']:,} conversations "
-          f"(Claude Code: {t.get('prompts_code', 0):,}, claude.ai: {t.get('prompts_web', 0):,}) -> {a.out}")
+    per = ', '.join(f'{k}: {v:,}' for k, v in stats['by_source'].items())
+    print(f"{t['prompts']:,} prompts in {t['conversations']:,} conversations ({per}) -> {a.out}")
 
 
 if __name__ == '__main__':

@@ -2,7 +2,7 @@
 
 `wrapped.json` is `{ "meta": {...}, "cards": [ ... ] }`. Cards play in order.
 
-**meta:** `year` (number), `mark` (the pill at the top, e.g. "Sam × Claude"), `title` (the browser tab).
+**meta:** `year` (number), `mark` (the pill at the top, e.g. "Sam × Claude", "Sam × ChatGPT" or "Sam × AI"), `title` (the browser tab).
 
 **Fields every card can have:**
 

@@ -1,63 +1,70 @@
-# Claude Wrapped 2026
+# AI Wrapped 2026
 
-A Wrapped-style year in review of your time with Claude, built by Claude from **your real usage**. It's an animated story page with eras, a trading-card reveal, a live synth soundtrack and a shareable summary card.
+A Wrapped-style year in review of your time with **Claude, ChatGPT and Gemini**, built from **your real usage**. It's an animated story page with eras, a trading-card reveal, a live synth soundtrack and a shareable summary card.
 
-It runs as a Claude Code skill. Python scripts count your Claude Code transcripts (and optionally your claude.ai export), and Claude reads those counts to write the story. Every number on the page is counted, never guessed.
+A Python script counts your history, and your AI agent reads the counts to write the story. Every number on the page is counted, never guessed.
 
 > ### ▶ [Watch the live demo](https://certifa.net/claude-wrapped-2026/demo/)
 > It uses made-up data for a fictional user, "Sam". Tap or press → to advance, ← to go back, and 🔊 toggles sound.
 
 ## What you get
 
-- 15–20 cards: a climbing "Nice → Wow wow wow wow" tally, your month and hour charts, **your eras**, a top-5 trading card pack, top tools, your "Claude status", catchphrases, your longest chat, an ID card and a summary card
+- 15–20 cards: a climbing "Nice → Wow wow wow wow" tally, your month and hour charts, **your eras**, a top-5 trading card pack, top tools, your "AI status", catchphrases, your longest chat, an ID card and a summary card
 - A thermal fluid background, wide display type and grain
 - A soundtrack made live in the browser, with chords that change per era and whooshes between cards. No audio files.
 - One self-contained HTML file that works offline with no dependencies
 
-## Install
+## Supported data
 
-Paste this into Claude Code:
+| assistant | source | how to get it |
+|---|---|---|
+| **Claude Code** | `~/.claude/projects` | read automatically |
+| **claude.ai** | export zip | Settings → Privacy → Export data |
+| **ChatGPT** | export zip | Settings → Data controls → Export data |
+| **Gemini** | Google Takeout zip | [takeout.google.com](https://takeout.google.com) → only **My Activity** → activity data: only **Gemini Apps** → Multiple formats: **JSON** |
 
+Mix as many as you like. Each source shows up separately, so the page can tell the story of you moving from one assistant to another.
+
+*Not yet read:* local history from Codex CLI, Gemini CLI and Cursor. PRs welcome; adding a reader to `scripts/stats.py` is small.
+
+## Run it with your AI agent
+
+The instructions live in [`AGENTS.md`](AGENTS.md) and work in any agent that can read files and run Python.
+
+**Claude Code** (as a skill). Paste this:
 ```
 Install the skill from https://github.com/Certifa/claude-wrapped-2026 into ~/.claude/skills/claude-wrapped-2026
 ```
+then run `/claude-wrapped-2026` or ask for "my Wrapped".
 
-or clone it yourself:
-
+**Codex CLI, Gemini CLI, Cursor, Copilot, Aider, …**
 ```bash
-git clone https://github.com/Certifa/claude-wrapped-2026 ~/.claude/skills/claude-wrapped-2026
+git clone https://github.com/Certifa/claude-wrapped-2026 ai-wrapped && cd ai-wrapped
 ```
+Open your agent in that folder and say: **"Follow AGENTS.md and make my 2026 Wrapped. My exports are in Downloads."**
+
+**No agent, just a chatbot** (e.g. ChatGPT or Gemini in the browser)
+1. `python scripts/stats.py --export <your-export.zip> --out stats.json`
+2. Upload `stats.json`, `AGENTS.md`, `CARDS.md` and `demo/wrapped.json` to the chatbot. Ask: *"Follow AGENTS.md steps 3–4 and give me wrapped.json."*
+3. Save its answer as `wrapped.json`, then run `python scripts/build.py wrapped.json`.
+
+   Your `stats.json` holds chat titles, so only upload it to an assistant you're happy to share them with.
 
 Requires **Python 3.9+**. Nothing to `pip install`.
 
-## Use
-
-In Claude Code, run `/claude-wrapped-2026` or just ask for "my Claude Wrapped".
-
-**Optional, recommended:** add your claude.ai chats. Go to claude.ai → Settings → Privacy → **Export data**, download `conversations-000.zip` from the email, and tell Claude where it is.
-
-Output goes to `~/claude-wrapped/wrapped-2026.html`.
-
-### Without the skill
-
-```bash
-python scripts/stats.py --year 2026 [--export conversations-000.zip] --out stats.json
-# write wrapped.json yourself (see CARDS.md and demo/wrapped.json), then:
-python scripts/build.py wrapped.json --out wrapped-2026.html
-```
-
 ## Privacy
 
-- **Nothing leaves your machine.** The scripts are read-only, use only the standard library and make no network calls. The page loads nothing from the web.
-- `stats.py` reads `~/.claude/projects/*/*.jsonl` (or `$CLAUDE_CONFIG_DIR`) and the export file you point it to. That's all.
+- **Nothing leaves your machine** unless you choose to upload `stats.json` yourself (the chatbot route). The scripts are read-only, use only the standard library and make no network calls. The page loads nothing from the web.
+- `stats.py` reads `~/.claude/projects/*/*.jsonl` (or `$CLAUDE_CONFIG_DIR`) and the export files you pass it. That's all.
 - `stats.json` and your finished page contain chat titles and quotes. **Read your page before you share it.**
-- Delete the export zip and the manifest when you're done. Anyone with them can read your chats.
+- Delete export zips when you're done. Anyone with them can read your chats.
 
 ## Files
 
 | file | what it does |
 |---|---|
-| `SKILL.md` | the instructions Claude follows |
+| `AGENTS.md` | the instructions for any AI agent |
+| `SKILL.md` | Claude Code skill entry point (points to AGENTS.md) |
 | `CARDS.md` | every card type and its fields |
 | `scripts/stats.py` | counts your usage → `stats.json` (`--selftest` to check it) |
 | `scripts/build.py` | validates `wrapped.json` and fills the template (`--selftest`) |
@@ -66,6 +73,6 @@ python scripts/build.py wrapped.json --out wrapped-2026.html
 
 ## Credits
 
-Inspired by Spotify Wrapped's 2026 look, and by [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped). An unofficial fan project, not affiliated with Anthropic or Spotify.
+Inspired by Spotify Wrapped's 2026 look, and by [nateherkai/claude-wrapped](https://github.com/nateherkai/claude-wrapped). An unofficial fan project, not affiliated with Anthropic, OpenAI, Google or Spotify.
 
 MIT licensed.

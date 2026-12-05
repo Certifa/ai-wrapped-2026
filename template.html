@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Claude Wrapped</title>
+<title>AI Wrapped</title>
 <style>
   :root {
     --bg: #121212; --lav: #9b8cff; --coral: #f4776b; --mint: #a6f0e2; --lime: #c8f26b; --gold: #ffcf5c; --pink: #ff8fc7;
@@ -165,8 +165,8 @@
 <script>
 /* Filled in by build.py. Open the file directly for a quick look at the built-in sample. */
 const DATA = /*__WRAPPED_DATA__*/null || {
-  meta: { mark: 'You × Claude', title: 'Sample' },
-  cards: [{ type: 'intro', kicker: 'You × Claude', text: 'This is the empty template. Run **build.py** with a wrapped.json to fill it.' }],
+  meta: { mark: 'You × AI', title: 'Sample' },
+  cards: [{ type: 'intro', kicker: 'You × AI', text: 'This is the empty template. Run **build.py** with a wrapped.json to fill it.' }],
 };
 
 /* ---------- helpers ---------- */
@@ -219,7 +219,7 @@ const R = {
     <div class="h ${col(c.color || 'lime')}" style="margin-top:14px">“${esc(c.phrase)}”</div>
     ${c.after ? `<div class="sub ${col(c.color || 'lime')}" style="font-family:var(--body);font-weight:600">${esc(c.after)}</div>` : ''}
     <div class="quotes">${(c.pills || []).map(([t, n]) => `<span>${esc(t)}<i>×${fmt(n)}</i></span>`).join('')}</div>`,
-  id: c => `<div class="ring">${esc(c.icon || '🧑‍💻')}</div><div class="h ${col(c.color || 'lime')}" style="margin-top:16px">${esc(c.title || 'My Claude ID')}</div>
+  id: c => `<div class="ring">${esc(c.icon || '🧑‍💻')}</div><div class="h ${col(c.color || 'lime')}" style="margin-top:16px">${esc(c.title || 'My AI ID')}</div>
     <div class="idgrid">${(c.fields || []).map(([k, v]) => `<div><small>${esc(k)}</small><b class="${col(c.color || 'lime')}">${esc(v)}</b></div>`).join('')}</div>`,
   summary: c => `<div class="summ"><div class="cover">${esc(c.cover)}</div><div class="cols">
       ${(c.lists || []).map(([h, items]) => `<div><h4>${esc(h)}</h4><ol>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('')}
@@ -228,8 +228,8 @@ const R = {
 };
 
 const story = document.getElementById('story');
-document.title = DATA.meta.title || 'Claude Wrapped';
-document.getElementById('mark').textContent = DATA.meta.mark || 'You × Claude';
+document.title = DATA.meta.title || 'AI Wrapped';
+document.getElementById('mark').textContent = DATA.meta.mark || 'You × AI';
 const cards = DATA.cards.filter(c => R[c.type]).map(c => {
   const el = document.createElement('section');
   el.className = 'card' + (c.type === 'ranklist' ? ' left' : '');
