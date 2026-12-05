@@ -338,44 +338,47 @@ function audioStart() {
   const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
   duck = ac.createGain(); duck.connect(master);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const ch = noise.getChannelData(0); for (let k = 0; k < ch.length; k++) ch[k] = Math.random() * 2 - 1;
-  if (TRACKS) playTrack(trackFor(i)); else { nextT = ac.currentTime + .05; setInterval(tick, 25); }
+  music = ac.createGain(); music.connect(ac.destination);
+  if (TRACKS) { Object.keys(TRACKS).forEach(decode); playTrack(trackFor(i)); } else { nextT = ac.currentTime + .05; setInterval(tick, 25); }
   setMuted(false);
 }
 function setMuted(m) {
   muted = m; document.getElementById('mute').textContent = m ? '🔇' : '🔊';
   if (master) master.gain.setTargetAtTime(m ? 0 : .55, ac.currentTime, .05);
-  Object.values(players).forEach(a => a.muted = m);
+  if (music) music.gain.setTargetAtTime(m ? 0 : 1, ac.currentTime, .05);
 }
 
-/* ---------- music sections: real songs embedded by build.py, crossfaded per card ---------- */
+/* ---------- music sections: real songs embedded by build.py, crossfaded per card ----------
+   Decoded with Web Audio, not <audio>: a host's Content-Security-Policy (media-src) can block data: URLs
+   in media elements, but decoding bytes in JS needs no network and no media-src. */
 const TRACKS = DATA.meta.tracks && Object.keys(DATA.meta.tracks).length ? DATA.meta.tracks : null;   // {name: {data, start}}
-const players = {};
-let track = null;
+const decoded = {};
+let track = null, music = null, playing = null;
 function trackFor(n) {                       // the last track named at or before card n, else the first one
   for (let k = n; k >= 0; k--) if (cards[k] && cards[k].dataset.track) return cards[k].dataset.track;
   return TRACKS && Object.keys(TRACKS)[0];
 }
-function fade(a, to, done) {
-  const from = a.volume, t0 = performance.now(), id = a._fade = {};
-  const f = () => {
-    if (a._fade !== id) return;              // a newer fade took over
-    const k = Math.min(1, (performance.now() - t0) / 900);
-    a.volume = from + (to - from) * k;
-    k < 1 ? setTimeout(f, 30) : done && done();
-  };
-  f();
+function decode(name) {
+  if (!decoded[name]) {
+    const b64 = atob(TRACKS[name].data.split(',')[1]), bytes = new Uint8Array(b64.length);
+    for (let k = 0; k < b64.length; k++) bytes[k] = b64.charCodeAt(k);
+    decoded[name] = ac.decodeAudioData(bytes.buffer);
+  }
+  return decoded[name];
 }
 function playTrack(name) {
   if (!TRACKS || !TRACKS[name] || track === name) return;
-  const prev = players[track];
   track = name;
-  const a = players[name] || (players[name] = Object.assign(new Audio(TRACKS[name].data), { loop: true, volume: 0 }));
-  const start = +TRACKS[name].start || 0;
-  if (a.readyState >= 1) a.currentTime = start; else a.addEventListener('loadedmetadata', () => { a.currentTime = start; }, { once: true });
-  a.muted = muted;
-  a.play().catch(() => {});
-  fade(a, .9);
-  if (prev) fade(prev, 0, () => prev.pause());
+  const prev = playing, me = playing = { g: ac.createGain(), src: null };
+  me.g.gain.value = 0; me.g.connect(music);
+  decode(name).then(buf => {
+    if (playing !== me) return;              // skipped past this section before it finished decoding
+    const src = me.src = ac.createBufferSource();
+    src.buffer = buf; src.loop = true; src.connect(me.g);
+    src.start(0, Math.min(+TRACKS[name].start || 0, buf.duration - .1));
+    me.g.gain.setTargetAtTime(.9, ac.currentTime, .25);
+  }).catch(() => {});
+  if (prev) { prev.g.gain.setTargetAtTime(0, ac.currentTime, .25); setTimeout(() => prev.src && prev.src.stop(), 1500); }
 }
 const sfx = {
   whoosh() { if (ac && !muted) hit(ac.currentTime, 300, 5000, TRACKS ? .1 : .2, .35, master); },
