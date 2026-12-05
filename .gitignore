@@ -1,0 +1,8 @@
+# personal output: never commit
+stats.json
+wrapped.json
+!demo/wrapped.json
+wrapped-*.html
+*.zip
+manifest-*.json
+__pycache__/

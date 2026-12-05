@@ -1,0 +1,38 @@
+# Card reference
+
+`wrapped.json` is `{ "meta": {...}, "cards": [ ... ] }`. Cards play in order.
+
+**meta:** `year` (number), `mark` (the pill at the top, e.g. "Sam × Claude"), `title` (the browser tab).
+
+**Fields every card can have:**
+
+| field | meaning |
+|---|---|
+| `type` | one of the types below (required) |
+| `color` | text accent: `lav` `coral` `mint` `lime` `gold` `pink` |
+| `pal` | background tint, 0–4 (vary it between cards) |
+| `key` | soundtrack chords from this card on, 0–4 (0 A minor, 1 E minor, 2 D minor/tense, 3 C major/bright, 4 F major). Use it on era cards. |
+| `dur` | ms before auto-advance (default 9000; tally cards work it out themselves) |
+
+Text fields support `**bold**` and `\n` line breaks, and everything else is escaped. Numbers given as JSON numbers get thousands separators. Strings are shown exactly as written.
+
+## Types
+
+| type | required | optional | looks like |
+|---|---|---|---|
+| `intro` | `kicker` | `title` (defaults to the year), `text`, `foot` | big outlined "2026 WRAPPED" logotype |
+| `tally` | `kicker`, `steps` | `intro` | counter that climbs. `steps`: `[{label, value, sub, color}]`, e.g. Nice → Good job → Bravo → Stupendous → Wow wow wow wow |
+| `bignum` | `value` (number), `unit` | `top`, `text` | huge counting-up number ("Uhhh how?", longest chat) |
+| `bars` | `title`, `bars` | `kicker`, `text` | bar chart. `bars`: `[[label, value, hot?]]`. Use an empty label to thin out the axis, and `hot: true` glows. |
+| `tiles` | `title`, `tiles` | `kicker`, `text`, `display` (big title) | 2×2 stat tiles. `tiles`: `[[value, label, color]]` |
+| `eras` | `eras` | `kicker`, `title` | era overview chips. `eras`: `[[name, range, color]]` |
+| `era` | `range`, `name`, `rows` | `num` ("ERA 1") | one era. `rows`: `[[label, value]]`, e.g. Prompts / On repeat / Boss fight / Side quest |
+| `pack` | `top` | `what` ("Projects"), `badge` (emoji or ≤3 chars), `stats` | trading-card pack that rips open on tap. `top`: `[[name, stat]]`, where #1 becomes the shiny card. `stats`: `[[label, value]]` |
+| `ranklist` | `title`, `items` | | stepped "top songs" list. `items`: `[[icon, name, sub]]` |
+| `status` | `title` | `kicker`, `icon`, `text` | shiny floating object with a "status" |
+| `personality` | `title` | `kicker`, `text` | big personality name |
+| `phrase` | `count`, `phrase` | `before`, `after`, `pills` | "143 times you said 'lgtm'". `pills`: `[[text, count]]` |
+| `id` | `fields` | `title`, `icon` | profile grid. `fields`: `[[label, value]]` |
+| `summary` | `cover` | `lists`, `stats`, `foot` | the shareable end card. `lists`: `[[heading, [5 items]]]`, `stats`: `[[heading, value]]` |
+
+See `demo/wrapped.json` for every type in use.
