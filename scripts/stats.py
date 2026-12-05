@@ -12,7 +12,7 @@ Usage:
   python stats.py [--year 2026] [--export PATH ...] [--no-claude-code] [--out stats.json]
   python stats.py --selftest
 """
-import argparse, collections as C, datetime as D, glob, json, os, re, sys, zipfile
+import argparse, collections as C, datetime as D, glob, json, os, re, sys, tempfile, zipfile
 
 THANKS = re.compile(r'\b(thanks?|thank you|thx|ty|cheers|dank(je|jewel|u)?|bedankt|danke|merci|gracias|nice|perfect|great|awesome)\b', re.I)
 PLEASE = re.compile(r'\b(please|pls|plz|alsjeblieft|alstublieft|graag|bitte|por favor|s\'il te pla[iî]t)\b', re.I)
@@ -161,7 +161,32 @@ def scan_code(acc, root):
             sessions += 1
             acc.threads.append((n, proj, start.date().isoformat(), CODE))
     return dict(sessions=sessions, projects=projects.most_common(12), claude_tools=tools.most_common(12),
-                shell_commands=cmds.most_common(12), models=models.most_common(6))
+                shell_commands=cmds.most_common(12), models=models.most_common(6), tokens=count_tokens(root, acc.year))
+
+
+def count_tokens(root, year):
+    """Sum the API usage Claude Code logs per response, subagents included. One response can span several lines: count it once."""
+    keys = dict(input='input_tokens', output='output_tokens', cache_write='cache_creation_input_tokens', cache_read='cache_read_input_tokens')
+    tot, seen = dict.fromkeys(keys, 0), set()
+    for f in glob.glob(os.path.join(root, '**', '*.jsonl'), recursive=True):
+        for line in open(f, encoding='utf-8', errors='replace'):
+            if '"usage"' not in line:
+                continue
+            try:
+                j = json.loads(line)
+            except ValueError:
+                continue
+            msg = j.get('message') or {}
+            use, ts = msg.get('usage'), j.get('timestamp')
+            if not isinstance(use, dict) or not ts or local_dt(ts).strftime('%Y') != str(year):
+                continue
+            rid = (msg.get('id'), j.get('requestId'))
+            if rid in seen:
+                continue
+            seen.add(rid)
+            for k, field in keys.items():
+                tot[k] += use.get(field) or 0
+    return dict(tot, total=sum(tot.values()), responses=len(seen))
 
 
 def load_export(path):
@@ -296,6 +321,15 @@ def selftest():
     assert project_label('C--Users-me-Desktop-code-my-app', 'C--Users-me') == 'my-app'
     assert project_label('C--Users-me', 'C--Users-me') == '(home)'
     assert topics_in('using evil-winrm and Active Directory') == ['evil-winrm', 'active-directory']
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'proj', 'sess', 'subagents'))
+        u = lambda mid, ts, o: json.dumps({'timestamp': ts, 'requestId': 'r' + mid, 'message': {'id': mid, 'usage': {'input_tokens': 1, 'output_tokens': o, 'cache_read_input_tokens': 100}}})
+        with open(os.path.join(d, 'proj', 'a.jsonl'), 'w') as fh:
+            fh.write('\n'.join([u('m1', '2026-05-01T10:00:00Z', 10), u('m1', '2026-05-01T10:00:00Z', 10), u('m0', '2025-05-01T10:00:00Z', 99), 'junk']))
+        with open(os.path.join(d, 'proj', 'sess', 'subagents', 'b.jsonl'), 'w') as fh:
+            fh.write(u('m2', '2026-06-01T10:00:00Z', 5))
+        t = count_tokens(d, 2026)
+        assert t == dict(input=2, output=15, cache_write=0, cache_read=200, total=217, responses=2), t
     print('selftest ok')
 
 

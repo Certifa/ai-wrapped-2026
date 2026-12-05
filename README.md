@@ -9,7 +9,7 @@ A Python script counts your history, and your AI agent reads the counts to write
 
 ## What you get
 
-- 15–20 cards: a climbing "Nice → Wow wow wow wow" tally, your month and hour charts, **your eras**, a top-5 trading card pack, top tools, your "AI status", catchphrases, your longest chat, an ID card and a summary card
+- 15–20 cards: a climbing "Nice → Wow wow wow wow" tally, your month and hour charts, **your eras**, a top-5 trading card pack, top tools, your "AI status", catchphrases, your longest chat, **how many tokens Claude Code burned through**, an ID card and a summary card
 - A thermal fluid background, wide display type and grain
 - **Music sections:** add your own songs, and they crossfade per section (intro, eras, finale), starting at the hook. No songs? A house beat is synthesized live in the browser.
 - One self-contained HTML file that works offline with no dependencies
@@ -87,6 +87,8 @@ Using real hits from your own library is fine for a page **only you** open. Don'
 | `demo/` | example data and the built demo page |
 
 ## Credits
+
+Demo music: *Nothing to Lose* by Denys Brodovskyi and *Data Breach* by FASSounds, both from [Pixabay](https://pixabay.com/music/) under the Pixabay Content License. They are embedded in the demo page only, not shipped as files in this repo.
 
 Inspired by Spotify Wrapped's 2026 look. An unofficial fan project, not affiliated with Anthropic, OpenAI, Google or Spotify.
 

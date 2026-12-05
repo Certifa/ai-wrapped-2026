@@ -37,7 +37,7 @@ Text fields support `**bold**` and `\n` line breaks, and everything else is esca
 |---|---|---|---|
 | `intro` | `kicker` | `title` (defaults to the year), `text`, `foot` | big outlined "2026 WRAPPED" logotype |
 | `tally` | `kicker`, `steps` | `intro` | counter that climbs. `steps`: `[{label, value, sub, color}]`, e.g. Nice → Good job → Bravo → Stupendous → Wow wow wow wow |
-| `bignum` | `value` (number), `unit` | `top`, `text` | huge counting-up number ("Uhhh how?", longest chat) |
+| `bignum` | `value` (number), `unit` | `top`, `text` | huge counting-up number ("Uhhh how?", longest chat, tokens). Numbers over 7 digits get a smaller font so they fit |
 | `bars` | `title`, `bars` | `kicker`, `text` | bar chart. `bars`: `[[label, value, hot?]]`. Use an empty label to thin out the axis, and `hot: true` glows. |
 | `tiles` | `title`, `tiles` | `kicker`, `text`, `display` (big title) | 2×2 stat tiles. `tiles`: `[[value, label, color]]` |
 | `eras` | `eras` | `kicker`, `title` | era overview chips. `eras`: `[[name, range, color]]` |

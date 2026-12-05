@@ -1,9 +1,10 @@
 {
   "meta": { "year": 2026, "mark": "Sam × Claude", "title": "Sam × Claude — 2026 Wrapped (demo)",
+    "tracks": { "open": { "file": "music/nothing-to-lose.mp3" }, "breach": { "file": "music/data-breach.mp3" } },
     "share": { "url": "https://certifa.net/ai-wrapped-2026/demo/", "image": "https://certifa.net/ai-wrapped-2026/demo/og.png",
                "description": "Your year with Claude, ChatGPT & Gemini as a Wrapped story, built from your real usage. Tap through the demo." } },
   "cards": [
-    { "type": "intro", "kicker": "Sam × Claude", "color": "lav", "pal": 0,
+    { "type": "intro", "track": "open", "kicker": "Sam × Claude", "color": "lav", "pal": 0,
       "text": "From \"how do I center a div\" in January to shipping a game in November.",
       "foot": "DEMO: Sam is made up and so is every number here. Your own Wrapped uses only counted data." },
 
@@ -23,6 +24,9 @@
       "bars": [["J",412],["F",688],["M",903],["A",1210],["M",1544],["J",980],["J",760],["A",1490],["S",2011],["O",2387],["N",2904,true],["D*",318]],
       "text": "Summer took a breather, then autumn went off the charts. *December so far." },
 
+    { "type": "bignum", "top": "Behind the scenes", "value": 1847302566, "unit": "tokens processed in Claude Code", "color": "lav", "pal": 1,
+      "text": "I wrote **6.1 million** back to you. The other **1.8 billion** was me re-reading our chats on every single message. I know pixel-garden better than you do." },
+
     { "type": "eras", "pal": 4, "key": 0,
       "eras": [["The Tutorial Era","Jan–Mar","mint"],["The Side Project Era","Apr–May","coral"],["The Bounce-Back Era","Jun–Aug","lime"],["The Ship It Era","Sep–Dec","lav"]] },
 
@@ -32,7 +36,7 @@
       "rows": [["Prompts","2,754"],["On repeat","pixel-garden prototype · 388"],["Panic mode","\"Portfolio due Friday\" · 211"],["Boss fight","Godot signals · 176"]] },
     { "type": "era", "range": "Jun – Aug", "num": "ERA 3", "name": "The\nBounce-Back\nEra", "color": "lime", "pal": 1, "key": 3,
       "rows": [["Prompts","3,230"],["On repeat","Client site for a bakery · 302"],["New feature","Claude Code joins on 4 Aug"],["Side quest","Planning a cycling trip 🚲"]] },
-    { "type": "era", "range": "Sep – Dec", "num": "ERA 4", "name": "The\nShip It\nEra", "color": "lav", "pal": 0, "key": 4,
+    { "type": "era", "track": "breach", "range": "Sep – Dec", "num": "ERA 4", "name": "The\nShip It\nEra", "color": "lav", "pal": 0, "key": 4,
       "rows": [["Prompts","7,620, your biggest era"],["On repeat","\"Why is my CSS grid haunted\" · 402"],["Headline","pixel-garden v1.0 ships"],["Next up","Steam page"]] },
 
     { "type": "tiles", "kicker": "Genre shift of the year", "title": "You moved into\nthe terminal.", "color": "pink", "pal": 4,

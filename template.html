@@ -187,7 +187,7 @@ const R = {
     <div class="soundhint">Tap to start · sound on 🔊</div>`,
   tally: c => `<div class="k lime">${esc(c.kicker)}</div><div class="h lime">${esc(c.intro || 'We kept a tally.')}</div><div class="sub lime"></div>`,
   bignum: c => `<div class="sub ${col(c.color)}" style="font-size:20px">${esc(c.top)}</div>
-    <div class="num ${col(c.color)}" data-count="${+c.value || 0}">0</div>
+    <div class="num ${col(c.color)}" data-count="${+c.value || 0}"${String(Math.round(+c.value || 0)).length > 7 ? ' style="font-size:clamp(24px, 7.6vw, 34px); margin-top:14px"' : ''}>0</div>
     <div class="sub ${col(c.color)}">${esc(c.unit)}</div>${c.text ? `<p>${md(c.text)}</p>` : ''}`,
   bars: c => `<div class="k ${col(c.color)}">${esc(c.kicker)}</div><div class="h">${md(c.title)}</div>
     <div class="chart" data-bars='${esc(JSON.stringify(c.bars || []))}'></div>${c.text ? `<p style="margin-top:34px">${md(c.text)}</p>` : ''}`,

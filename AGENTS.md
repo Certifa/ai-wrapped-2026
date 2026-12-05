@@ -47,6 +47,7 @@ Read `stats.json`. 14–20 cards works best. Start from `demo/wrapped.json`'s or
 - **pack / ranklist**: top projects come from `sources.claude_code.projects` and recurring `top_threads`; top tools come from `topics`. Skip `(scratch)`.
 - **status / personality**: built on `thanks`, `please`, `no`, `swear`, `questions`, `pastes`, `short` in `totals`. Pick the angle the numbers actually support.
 - **phrase**: the top real entry in `catchphrases`. The pills are the next few. Quote them exactly, typos included.
+- **tokens**: `sources.claude_code.tokens` (Claude Code only; chat exports have no token counts). A `bignum` with `total`, `unit` "tokens processed in Claude Code", and a line contrasting `output` (what the AI wrote back) with `cache_read` (re-reading the conversation on every message). Skip it if `total` is 0.
 - **longest**, **id**, **summary**: from `longest`, `hours`, `days`, `first_prompt` and the totals.
 - "Side quests" and jokes must point to a real thread title or catchphrase.
 
