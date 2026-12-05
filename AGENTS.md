@@ -52,6 +52,8 @@ Read `stats.json`. 14–20 cards works best. Start from `demo/wrapped.json`'s or
 
 ## 4. Write `~/ai-wrapped/wrapped.json`
 
+Ask whether they want their own music. If yes, they give you audio files (they choose the songs; you never download music). Split the story into 2–4 music sections, e.g. intro hype, eras, finale, using `meta.tracks` and `track` on cards (see `CARDS.md`). Ask which second each song's hook starts at, or leave `start` out. Without songs the built-in beat plays.
+
 Follow `CARDS.md`. Voice: playful, second person, short sentences, gently roasting where the data earns it. Write in the user's language if their chats mostly use another one.
 
 ## 5. Build and hand over
@@ -63,6 +65,7 @@ python "<this folder>/scripts/build.py" ~/ai-wrapped/wrapped.json --out ~/ai-wra
 Fix anything it reports, then open the page. Give a two-line teaser without spoiling the reveals, plus the path. Remind them:
 - `stats.json` and the page contain chat titles and quotes, so check before sharing.
 - Sound starts on the first tap (browsers block autoplay), and 🔊 toggles it.
+- If they used commercial songs, the page is for personal use only. Don't post it publicly.
 - Delete the export zips (and any manifest) once they're done.
 
 ## Privacy rules

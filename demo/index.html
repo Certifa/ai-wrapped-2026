@@ -236,6 +236,7 @@ const cards = DATA.cards.filter(c => R[c.type]).map(c => {
   el.innerHTML = R[c.type](c);
   el.dataset.pal = c.pal ?? 0;
   if (c.key != null) el.dataset.key = c.key;
+  if (c.track) el.dataset.track = c.track;
   if (c.dur) el.dataset.dur = c.dur;
   if (c.type === 'tally') el.dataset.steps = JSON.stringify(c.steps || []);
   if (c.type === 'pack') el.dataset.hold = '';
@@ -325,12 +326,48 @@ function audioStart() {
   const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
   duck = ac.createGain(); duck.connect(master);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const ch = noise.getChannelData(0); for (let k = 0; k < ch.length; k++) ch[k] = Math.random() * 2 - 1;
-  nextT = ac.currentTime + .05; setInterval(tick, 25); setMuted(false);
+  if (TRACKS) playTrack(trackFor(i)); else { nextT = ac.currentTime + .05; setInterval(tick, 25); }
+  setMuted(false);
 }
-function setMuted(m) { muted = m; document.getElementById('mute').textContent = m ? '🔇' : '🔊'; if (master) master.gain.setTargetAtTime(m ? 0 : .55, ac.currentTime, .05); }
+function setMuted(m) {
+  muted = m; document.getElementById('mute').textContent = m ? '🔇' : '🔊';
+  if (master) master.gain.setTargetAtTime(m ? 0 : .55, ac.currentTime, .05);
+  Object.values(players).forEach(a => a.muted = m);
+}
+
+/* ---------- music sections: real songs embedded by build.py, crossfaded per card ---------- */
+const TRACKS = DATA.meta.tracks && Object.keys(DATA.meta.tracks).length ? DATA.meta.tracks : null;   // {name: {data, start}}
+const players = {};
+let track = null;
+function trackFor(n) {                       // the last track named at or before card n, else the first one
+  for (let k = n; k >= 0; k--) if (cards[k] && cards[k].dataset.track) return cards[k].dataset.track;
+  return TRACKS && Object.keys(TRACKS)[0];
+}
+function fade(a, to, done) {
+  const from = a.volume, t0 = performance.now(), id = a._fade = {};
+  const f = () => {
+    if (a._fade !== id) return;              // a newer fade took over
+    const k = Math.min(1, (performance.now() - t0) / 900);
+    a.volume = from + (to - from) * k;
+    k < 1 ? setTimeout(f, 30) : done && done();
+  };
+  f();
+}
+function playTrack(name) {
+  if (!TRACKS || !TRACKS[name] || track === name) return;
+  const prev = players[track];
+  track = name;
+  const a = players[name] || (players[name] = Object.assign(new Audio(TRACKS[name].data), { loop: true, volume: 0 }));
+  const start = +TRACKS[name].start || 0;
+  if (a.readyState >= 1) a.currentTime = start; else a.addEventListener('loadedmetadata', () => { a.currentTime = start; }, { once: true });
+  a.muted = muted;
+  a.play().catch(() => {});
+  fade(a, .9);
+  if (prev) fade(prev, 0, () => prev.pause());
+}
 const sfx = {
-  whoosh() { if (ac && !muted) hit(ac.currentTime, 300, 5000, .2, .35, master); },
-  blip(n) { if (ac && !muted) voice('square', hz(72 + n * 3), ac.currentTime, .005, .08, .18, 3000, master); },
+  whoosh() { if (ac && !muted) hit(ac.currentTime, 300, 5000, TRACKS ? .1 : .2, .35, master); },
+  blip(n) { if (ac && !muted) voice('square', hz(72 + n * 3), ac.currentTime, .005, TRACKS ? .04 : .08, .18, 3000, master); },
 };
 
 /* ---------- card behaviour ---------- */
@@ -369,6 +406,7 @@ function show(n) {
   card.querySelectorAll('.chart').forEach(drawChart);
   if (card.dataset.steps) escalate(card);
   if (card.dataset.key) prog = KEYS[+card.dataset.key % KEYS.length];
+  if (ac) playTrack(trackFor(i));
   sfx.whoosh();
   if (i < cards.length - 1 && !('hold' in card.dataset)) timer = setTimeout(() => show(i + 1), dur);
 }

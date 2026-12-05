@@ -2,7 +2,19 @@
 
 `wrapped.json` is `{ "meta": {...}, "cards": [ ... ] }`. Cards play in order.
 
-**meta:** `year` (number), `mark` (the pill at the top, e.g. "Sam × Claude", "Sam × ChatGPT" or "Sam × AI"), `title` (the browser tab).
+**meta:** `year` (number), `mark` (the pill at the top, e.g. "Sam × Claude", "Sam × ChatGPT" or "Sam × AI"), `title` (the browser tab), and optionally `tracks`.
+
+**Music sections (optional).** Without `tracks`, a synthesized house beat plays. With them, real songs play and crossfade as the story moves:
+
+```json
+"tracks": {
+  "intro":  { "file": "songs/hype.mp3",  "start": 42 },
+  "eras":   { "file": "songs/chill.mp3", "start": 15 },
+  "finale": { "file": "songs/anthem.mp3" }
+}
+```
+
+`file` is relative to wrapped.json (mp3, m4a, ogg, opus or wav). `start` is the second to begin at, so you can jump straight to the hook. Put `"track": "<name>"` on the card where a section begins. It keeps playing until a later card names another track, and with no `track` on the first card, the first track plays. `build.py` embeds the files, so the page stays a single file. Keep clips short (30–60 s at 128 kbps); every MB of audio adds about 1.3 MB to the page. `meta.music: "song.mp3"` is shorthand for one track for the whole story.
 
 **Fields every card can have:**
 
@@ -13,6 +25,7 @@
 | `pal` | background tint, 0–4 (vary it between cards) |
 | `key` | soundtrack chords from this card on, 0–4 (0 A minor, 1 E minor, 2 D minor/tense, 3 C major/bright, 4 F major). Use it on era cards. |
 | `dur` | ms before auto-advance (default 9000; tally cards work it out themselves) |
+| `track` | music section that starts at this card (a name from `meta.tracks`) |
 
 Text fields support `**bold**` and `\n` line breaks, and everything else is escaped. Numbers given as JSON numbers get thousands separators. Strings are shown exactly as written.
 

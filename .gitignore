@@ -6,3 +6,10 @@ wrapped-*.html
 *.zip
 manifest-*.json
 __pycache__/
+# songs: never commit music
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.wav

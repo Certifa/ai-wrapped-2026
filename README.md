@@ -11,7 +11,7 @@ A Python script counts your history, and your AI agent reads the counts to write
 
 - 15–20 cards: a climbing "Nice → Wow wow wow wow" tally, your month and hour charts, **your eras**, a top-5 trading card pack, top tools, your "AI status", catchphrases, your longest chat, an ID card and a summary card
 - A thermal fluid background, wide display type and grain
-- A soundtrack made live in the browser, with chords that change per era and whooshes between cards. No audio files.
+- **Music sections:** add your own songs, and they crossfade per section (intro, eras, finale), starting at the hook. No songs? A house beat is synthesized live in the browser.
 - One self-contained HTML file that works offline with no dependencies
 
 ## Supported data
@@ -51,6 +51,21 @@ Open your agent in that folder and say: **"Follow AGENTS.md and make my 2026 Wra
    Your `stats.json` holds chat titles, so only upload it to an assistant you're happy to share them with.
 
 Requires **Python 3.9+**. Nothing to `pip install`.
+
+## Music
+
+Give your agent a few audio files and it splits the story into sections that crossfade (see `CARDS.md` → Music sections). The songs are embedded, so it stays one file. Where to find music you're allowed to use:
+
+| source | cost | notes |
+|---|---|---|
+| [Pixabay Music](https://pixabay.com/music/) | free | no credit needed |
+| [YouTube Audio Library](https://studio.youtube.com) | free | filter on "attribution not required" |
+| [Uppbeat](https://uppbeat.io) | free / paid | credit on the free tier |
+| [Free Music Archive](https://freemusicarchive.org), [ccMixter](https://ccmixter.org), [Incompetech](https://incompetech.com) | free | Creative Commons: check each track, usually credit required |
+| [Suno](https://suno.com), [Udio](https://www.udio.com) | free / paid | make your own track; check their terms for ownership |
+| Epidemic Sound, Artlist | paid | pro quality; usually no redistribution |
+
+Using real hits from your own library is fine for a page **only you** open. Don't publish a page with commercial songs in it.
 
 ## Privacy
 
