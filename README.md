@@ -1,11 +1,13 @@
 # AI Wrapped 2026
 
-A Wrapped-style year in review of your time with **Claude, ChatGPT and Gemini**, built from **your real usage**. It's an animated story page with eras, a trading-card reveal, a live synth soundtrack and a shareable summary card.
+A Wrapped-style year in review of your time with **Claude, ChatGPT and Gemini**, built from **your real usage**. It's an animated story page with eras, a trading-card reveal, a soundtrack of your own songs (or a live synth beat) and a shareable summary card.
 
 A Python script counts your history, and your AI agent reads the counts to write the story. Every number on the page is counted, never guessed.
 
 > ### ▶ [Watch the live demo](https://certifa.net/ai-wrapped-2026/demo/)
 > It uses made-up data for a fictional user, "Sam". Tap or press → to advance, ← to go back, and 🔊 toggles sound.
+>
+> 🎵 **Turn the sound on.** The demo has two music sections: *Nothing to Lose* by Denys Brodovskyi plays from the intro through the tally and the eras, then it crossfades into *Data Breach* by FASSounds for the second half. Both songs are from [Pixabay](https://pixabay.com/music/). Your own Wrapped can use any songs you pick, split into as many sections as you like.
 
 ## What you get
 
